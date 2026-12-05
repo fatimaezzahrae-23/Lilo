@@ -1,0 +1,1174 @@
+<!DOCTYPE html>
+<html lang="fr" dir="ltr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TeamSpace • Gestion et Inscription des Groupes</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+    
+    <!-- Font Awesome for Icons -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        display: ['Plus Jakarta Sans', 'sans-serif'],
+                    },
+                    colors: {
+                        roseSoft: {
+                            50: '#fff5f7',
+                            100: '#ffe3e8',
+                            200: '#ffc9d4',
+                            300: '#ff9eb2',
+                            400: '#fb6f8d',
+                            500: '#f03e65',
+                            600: '#d6244c',
+                        },
+                        pastelLavender: {
+                            50: '#faf7ff',
+                            100: '#f3ebff',
+                            200: '#e5d4ff',
+                            500: '#9b6dff',
+                            600: '#7c4dff',
+                        },
+                        roseGold: '#b76e79'
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        body {
+            font-family: 'Inter', sans-serif;
+            background: linear-gradient(135deg, #fff5f7 0%, #faf7ff 50%, #ffeef2 100%);
+            min-height: 100vh;
+            color: #3b2d38;
+        }
+
+        h1, h2, h3 {
+            font-family: 'Plus Jakarta Sans', sans-serif;
+        }
+
+        .glass-card {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 201, 212, 0.5);
+            box-shadow: 0 10px 30px -5px rgba(183, 110, 121, 0.12);
+        }
+
+        .rose-gradient-btn {
+            background: linear-gradient(135deg, #f472b6 0%, #fb7185 50%, #c084fc 100%);
+            transition: all 0.3s ease;
+        }
+
+        .rose-gradient-btn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px -4px rgba(244, 114, 182, 0.45);
+        }
+
+        .rose-gradient-btn:active {
+            transform: translateY(0);
+        }
+
+        @keyframes fadeInScale {
+            from {
+                opacity: 0;
+                transform: scale(0.96) translateY(8px);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1) translateY(0);
+            }
+        }
+
+        .animate-pop {
+            animation: fadeInScale 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+            height: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: #fff5f7;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #ffc9d4;
+            border-radius: 9999px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #fb6f8d;
+        }
+    </style>
+</head>
+<body class="antialiased selection:bg-rose-200 selection:text-rose-900">
+
+    <!-- Toast Notification Container -->
+    <div id="toast-container" class="fixed top-5 left-1/2 -translate-x-1/2 z-50 flex flex-col gap-2 w-11/12 max-w-md pointer-events-none"></div>
+
+    <!-- Custom Confirmation Modal (Replaces confirm()) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/40 backdrop-blur-sm p-4">
+        <div class="glass-card bg-white rounded-3xl max-w-sm w-full p-6 text-center animate-pop">
+            <div class="w-14 h-14 rounded-full bg-rose-100 text-rose-500 flex items-center justify-center mx-auto mb-4 text-2xl">
+                <i class="fa-solid fa-triangle-exclamation"></i>
+            </div>
+            <h3 id="confirm-title" class="text-xl font-bold text-gray-800 mb-2">Confirmer la suppression</h3>
+            <p id="confirm-message" class="text-gray-600 text-sm mb-6">Voulez-vous vraiment supprimer ce groupe ? Cette action est irréversible.</p>
+            <div class="flex gap-3 justify-center">
+                <button id="confirm-cancel-btn" class="flex-1 py-2.5 px-4 rounded-2xl bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold transition">
+                    Annuler
+                </button>
+                <button id="confirm-ok-btn" class="flex-1 py-2.5 px-4 rounded-2xl bg-rose-500 hover:bg-rose-600 text-white font-semibold shadow-md shadow-rose-200 transition">
+                    Oui, supprimer
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Header / Navigation -->
+    <header class="sticky top-0 z-40 glass-card border-b border-rose-100/80">
+        <div class="max-w-5xl mx-auto px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+            <!-- Brand -->
+            <div class="flex items-center gap-3">
+                <div class="w-11 h-11 rounded-2xl rose-gradient-btn flex items-center justify-center text-white shadow-md">
+                    <i class="fa-solid fa-people-group text-xl"></i>
+                </div>
+                <div>
+                    <h1 class="text-lg sm:text-xl font-extrabold bg-gradient-to-r from-rose-600 to-purple-600 bg-clip-text text-transparent">
+                        TeamSpace
+                    </h1>
+                    <p class="text-xs text-gray-500 font-medium">Plateforme d'inscription des groupes</p>
+                </div>
+            </div>
+
+            <!-- Navigation Switcher -->
+            <nav class="flex items-center bg-rose-50/90 p-1.5 rounded-2xl border border-rose-200/60 overflow-x-auto max-w-full">
+                <button id="nav-student" onclick="switchTab('student')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-rose-600 shadow-sm whitespace-nowrap">
+                    <i class="fa-solid fa-user-plus"></i>
+                    <span>Créer un groupe</span>
+                </button>
+                <button id="nav-public-list" onclick="switchTab('public-list')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-gray-600 hover:text-rose-600 whitespace-nowrap">
+                    <i class="fa-solid fa-list-ul"></i>
+                    <span>Groupes inscrits</span>
+                </button>
+                <button id="nav-admin" onclick="switchTab('admin')" class="px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-gray-600 hover:text-rose-600 whitespace-nowrap">
+                    <i class="fa-solid fa-shield-halved"></i>
+                    <span>Espace Admin</span>
+                </button>
+            </nav>
+        </div>
+    </header>
+
+    <!-- Main Content Area -->
+    <main class="max-w-5xl mx-auto px-4 py-8 sm:py-10">
+
+        <!-- ========================================== -->
+        <!-- 1. STUDENT / PUBLIC PORTAL SECTION         -->
+        <!-- ========================================== -->
+        <section id="student-section" class="max-w-2xl mx-auto animate-pop">
+            
+            <!-- Registration Form Card -->
+            <div id="form-card" class="glass-card rounded-3xl p-6 sm:p-8">
+                <div class="text-center mb-7">
+                    <span class="inline-block px-3.5 py-1 rounded-full bg-rose-100 text-rose-600 text-xs font-bold mb-2">
+                        Bienvenue ✨
+                    </span>
+                    <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-800">Créez votre groupe</h2>
+                    <p class="text-sm text-gray-500 mt-1.5">Renseignez les informations de votre équipe et les noms de vos coéquipiers</p>
+                </div>
+
+                <form id="group-form" class="space-y-6">
+                    <!-- Group Name -->
+                    <div>
+                        <label for="group-name" class="block text-sm font-bold text-gray-700 mb-2">
+                            <i class="fa-solid fa-sparkles text-rose-400 mr-1"></i>
+                            Nom du groupe <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="group-name" required placeholder="Ex : Les Innovateurs, Team Alpha, Projet Web..."
+                            class="w-full px-4 py-3.5 rounded-2xl bg-white/90 border border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100 outline-none transition text-gray-800 placeholder-gray-400 font-medium">
+                    </div>
+
+                    <!-- Group Leader Name -->
+                    <div>
+                        <label for="leader-name" class="block text-sm font-bold text-gray-700 mb-2">
+                            <i class="fa-solid fa-crown text-amber-400 mr-1"></i>
+                            Nom complet du responsable <span class="text-rose-500">*</span>
+                        </label>
+                        <input type="text" id="leader-name" required placeholder="Votre nom et prénom..."
+                            class="w-full px-4 py-3.5 rounded-2xl bg-white/90 border border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100 outline-none transition text-gray-800 placeholder-gray-400 font-medium">
+                    </div>
+
+                    <!-- Optional Note / Class / Specialty -->
+                    <div>
+                        <label for="group-note" class="block text-sm font-bold text-gray-700 mb-2">
+                            <i class="fa-solid fa-bookmark text-purple-400 mr-1"></i>
+                            Classe, filière ou remarque <span class="text-xs font-normal text-gray-400">(optionnel)</span>
+                        </label>
+                        <input type="text" id="group-note" placeholder="Ex : Groupe TD2 / Projet de fin d'études..."
+                            class="w-full px-4 py-3 rounded-2xl bg-white/90 border border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100 outline-none transition text-gray-800 placeholder-gray-400 text-sm">
+                    </div>
+
+                    <!-- Team Members Dynamic List -->
+                    <div class="bg-rose-50/60 p-4 sm:p-5 rounded-2xl border border-rose-100">
+                        <div class="flex items-center justify-between mb-3">
+                            <label class="text-sm font-bold text-gray-700 flex items-center gap-1.5">
+                                <i class="fa-solid fa-users text-rose-500"></i>
+                                <span>Membres du groupe</span>
+                                <span id="member-count-badge" class="bg-rose-200/80 text-rose-700 text-xs px-2.5 py-0.5 rounded-full font-extrabold">2</span>
+                            </label>
+                            <span class="text-xs text-gray-500">De 1 à 12 membres</span>
+                        </div>
+
+                        <div id="members-container" class="space-y-3">
+                            <!-- Member inputs will be injected here -->
+                        </div>
+
+                        <button type="button" id="add-member-btn" onclick="addMemberField()"
+                            class="mt-4 w-full py-2.5 px-4 rounded-xl border-2 border-dashed border-rose-300 hover:border-rose-400 hover:bg-rose-100/50 text-rose-600 font-bold text-sm transition flex items-center justify-center gap-2">
+                            <i class="fa-solid fa-plus-circle"></i>
+                            <span>Ajouter un membre</span>
+                        </button>
+                    </div>
+
+                    <!-- Submit Button -->
+                    <button type="submit" id="submit-btn"
+                        class="w-full py-4 px-6 rounded-2xl rose-gradient-btn text-white font-extrabold text-base sm:text-lg shadow-lg flex items-center justify-center gap-2.5">
+                        <i class="fa-solid fa-paper-plane"></i>
+                        <span>Enregistrer le groupe</span>
+                    </button>
+                </form>
+            </div>
+
+            <!-- Confirmation Receipt Card (Hidden by default) -->
+            <div id="receipt-card" class="hidden glass-card rounded-3xl p-6 sm:p-8 text-center animate-pop">
+                <div class="w-20 h-20 rounded-full bg-gradient-to-tr from-emerald-400 to-teal-500 text-white flex items-center justify-center mx-auto mb-5 text-4xl shadow-lg shadow-emerald-200">
+                    <i class="fa-solid fa-check"></i>
+                </div>
+                <h2 class="text-2xl sm:text-3xl font-extrabold text-gray-800 mb-2">Groupe enregistré avec succès ! 🎉</h2>
+                <p class="text-gray-500 text-sm mb-6">Vos informations ont bien été transmises et sauvegardées.</p>
+
+                <!-- Receipt Details Box -->
+                <div class="bg-white/90 rounded-2xl p-5 border border-rose-200 text-left mb-6 shadow-sm">
+                    <div class="flex items-center justify-between border-b border-rose-100 pb-3 mb-3">
+                        <div>
+                            <span class="text-xs text-gray-400 block">Nom du groupe</span>
+                            <h3 id="receipt-group-name" class="text-xl font-extrabold text-rose-600">---</h3>
+                        </div>
+                        <span id="receipt-badge" class="px-3 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold">
+                            ---
+                        </span>
+                    </div>
+
+                    <div class="mb-3">
+                        <span class="text-xs text-gray-400 block">Responsable du groupe</span>
+                        <p id="receipt-leader" class="font-bold text-gray-800 flex items-center gap-1.5 mt-0.5">
+                            <i class="fa-solid fa-crown text-amber-400"></i>
+                            <span>---</span>
+                        </p>
+                    </div>
+
+                    <div id="receipt-note-wrapper" class="mb-3 hidden">
+                        <span class="text-xs text-gray-400 block">Classe / Remarque</span>
+                        <p id="receipt-note" class="text-sm font-medium text-gray-700 mt-0.5">---</p>
+                    </div>
+
+                    <div>
+                        <span class="text-xs text-gray-400 block mb-1.5">Liste des membres</span>
+                        <ul id="receipt-members-list" class="space-y-1.5">
+                            <!-- Members list -->
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="flex flex-col sm:flex-row gap-3">
+                    <button onclick="copyReceiptText()" class="flex-1 py-3 px-4 rounded-2xl bg-purple-100 hover:bg-purple-200 text-purple-700 font-bold text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-regular fa-copy"></i>
+                        <span>Copier le récapitulatif</span>
+                    </button>
+                    <button onclick="resetForNewGroup()" class="flex-1 py-3 px-4 rounded-2xl rose-gradient-btn text-white font-bold text-sm transition flex items-center justify-center gap-2">
+                        <i class="fa-solid fa-plus"></i>
+                        <span>Inscrire un autre groupe</span>
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 2. PUBLIC READ-ONLY GROUPS LIST SECTION    -->
+        <!-- ========================================== -->
+        <section id="public-list-section" class="hidden space-y-6 animate-pop">
+            <div class="glass-card rounded-3xl p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+                <div>
+                    <h2 class="text-2xl font-extrabold text-gray-800">Groupes déjà inscrits</h2>
+                    <p class="text-sm text-gray-500">Consultez la liste publique des équipes enregistrées en temps réel</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <span id="public-total-badge" class="px-4 py-2 rounded-2xl bg-rose-100 text-rose-700 font-extrabold text-sm">
+                        0 groupe
+                    </span>
+                </div>
+            </div>
+
+            <!-- Public Search Bar -->
+            <div class="glass-card rounded-3xl p-4">
+                <div class="relative w-full">
+                    <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-rose-400"></i>
+                    <input type="text" id="public-search-input" oninput="renderPublicGroups()" placeholder="Rechercher un groupe, un responsable ou un étudiant..."
+                        class="w-full pl-11 pr-4 py-3 rounded-2xl bg-white/90 border border-rose-200 focus:border-rose-400 outline-none text-sm font-medium text-gray-700">
+                </div>
+            </div>
+
+            <!-- Public Groups Grid -->
+            <div id="public-groups-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                <div class="col-span-full text-center py-12 glass-card rounded-3xl">
+                    <i class="fa-solid fa-spinner fa-spin text-3xl text-rose-400 mb-3"></i>
+                    <p class="text-gray-500 font-semibold">Chargement des groupes...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- ========================================== -->
+        <!-- 3. ADMIN DASHBOARD SECTION                 -->
+        <!-- ========================================== -->
+        <section id="admin-section" class="hidden animate-pop">
+            
+            <!-- Admin Login Gate -->
+            <div id="admin-login-box" class="max-w-md mx-auto glass-card rounded-3xl p-6 sm:p-8 text-center">
+                <div class="w-16 h-16 rounded-2xl bg-gradient-to-br from-rose-400 to-purple-500 text-white flex items-center justify-center mx-auto mb-4 text-2xl shadow-md">
+                    <i class="fa-solid fa-lock"></i>
+                </div>
+                <h2 class="text-2xl font-extrabold text-gray-800 mb-1">Accès Administrateur</h2>
+                <p class="text-sm text-gray-500 mb-6">Entrez le code PIN pour consulter et gérer tous les groupes</p>
+
+                <form id="admin-login-form" class="space-y-4">
+                    <div>
+                        <input type="password" id="admin-pin-input" inputmode="numeric" maxlength="10" placeholder="••••" required
+                            class="w-full text-center text-2xl tracking-[0.5em] font-extrabold py-3.5 px-4 rounded-2xl bg-white border border-rose-200 focus:border-rose-400 focus:ring-4 focus:ring-rose-100 outline-none text-gray-800">
+                    </div>
+                    <button type="submit" class="w-full py-3.5 px-6 rounded-2xl rose-gradient-btn text-white font-bold text-base shadow-md">
+                        Accéder au tableau de bord
+                    </button>
+                </form>
+
+                <div class="mt-5 pt-4 border-t border-rose-100 text-xs text-gray-500 bg-rose-50/70 rounded-xl p-2.5">
+                    <i class="fa-solid fa-circle-info text-rose-400 mr-1"></i>
+                    Code PIN par défaut : <span class="font-extrabold text-rose-600 select-all">2026</span> (modifiable dans l'espace admin)
+                </div>
+            </div>
+
+            <!-- Admin Authenticated Dashboard -->
+            <div id="admin-dashboard" class="hidden space-y-6">
+                
+                <!-- Top Stats & Actions Bar -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+                    <!-- Total Groups -->
+                    <div class="glass-card rounded-3xl p-5 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-layer-group"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-500">Total des groupes</p>
+                            <h3 id="stat-total-groups" class="text-2xl font-extrabold text-gray-800">0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Total Participants -->
+                    <div class="glass-card rounded-3xl p-5 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-purple-100 text-purple-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-users"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-500">Étudiants inscrits</p>
+                            <h3 id="stat-total-members" class="text-2xl font-extrabold text-gray-800">0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Average Group Size -->
+                    <div class="glass-card rounded-3xl p-5 flex items-center gap-4">
+                        <div class="w-12 h-12 rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center text-xl shrink-0">
+                            <i class="fa-solid fa-chart-pie"></i>
+                        </div>
+                        <div>
+                            <p class="text-xs font-bold text-gray-500">Moyenne / groupe</p>
+                            <h3 id="stat-avg-members" class="text-2xl font-extrabold text-gray-800">0</h3>
+                        </div>
+                    </div>
+
+                    <!-- Quick Actions -->
+                    <div class="glass-card rounded-3xl p-4 flex flex-col justify-center gap-2">
+                        <button onclick="exportToCSV()" class="w-full py-2 px-3 rounded-xl bg-emerald-500 hover:bg-emerald-600 text-white font-bold text-xs transition flex items-center justify-center gap-2 shadow-sm">
+                            <i class="fa-solid fa-file-excel"></i>
+                            <span>Exporter en Excel (CSV)</span>
+                        </button>
+                        <div class="flex gap-2">
+                            <button onclick="copyAllGroupsText()" class="flex-1 py-2 px-2 rounded-xl bg-purple-100 hover:bg-purple-200 text-purple-700 font-bold text-xs transition flex items-center justify-center gap-1">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Tout copier</span>
+                            </button>
+                            <button onclick="togglePinSettings()" class="py-2 px-3 rounded-xl bg-rose-100 hover:bg-rose-200 text-rose-700 font-bold text-xs transition" title="Modifier le code PIN">
+                                <i class="fa-solid fa-key"></i>
+                            </button>
+                            <button onclick="logoutAdmin()" class="py-2 px-3 rounded-xl bg-gray-100 hover:bg-gray-200 text-gray-600 font-bold text-xs transition" title="Se déconnecter">
+                                <i class="fa-solid fa-right-from-bracket"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Change Admin PIN Drawer (Hidden by default) -->
+                <div id="pin-settings-box" class="hidden glass-card rounded-2xl p-4 border border-purple-200 bg-purple-50/70 animate-pop">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="flex items-center gap-2">
+                            <i class="fa-solid fa-shield-cat text-purple-600"></i>
+                            <span class="text-sm font-bold text-gray-800">Modifier le code PIN administrateur :</span>
+                        </div>
+                        <form id="change-pin-form" class="flex items-center gap-2">
+                            <input type="text" id="new-pin-input" placeholder="Nouveau PIN (ex: 1234)" required minlength="4" maxlength="10"
+                                class="px-3 py-1.5 rounded-xl bg-white border border-purple-200 text-sm font-bold text-gray-800 outline-none focus:border-purple-400">
+                            <button type="submit" class="px-4 py-1.5 rounded-xl bg-purple-600 hover:bg-purple-700 text-white text-xs font-bold transition">
+                                Enregistrer
+                            </button>
+                        </form>
+                    </div>
+                </div>
+
+                <!-- Search & Filter Bar -->
+                <div class="glass-card rounded-3xl p-4 flex flex-col sm:flex-row gap-3 items-center justify-between">
+                    <div class="relative w-full sm:flex-1">
+                        <i class="fa-solid fa-magnifying-glass absolute left-4 top-1/2 -translate-y-1/2 text-rose-400"></i>
+                        <input type="text" id="search-input" oninput="renderAdminGroups()" placeholder="Rechercher par nom de groupe, responsable ou membre..."
+                            class="w-full pl-11 pr-4 py-3 rounded-2xl bg-white/90 border border-rose-200 focus:border-rose-400 outline-none text-sm font-medium text-gray-700">
+                    </div>
+                    <div class="flex items-center gap-2 w-full sm:w-auto">
+                        <select id="sort-select" onchange="renderAdminGroups()"
+                            class="w-full sm:w-auto px-4 py-3 rounded-2xl bg-white/90 border border-rose-200 text-sm font-bold text-gray-700 outline-none focus:border-rose-400">
+                            <option value="newest">Plus récents d'abord</option>
+                            <option value="oldest">Plus anciens d'abord</option>
+                            <option value="largest">Plus grands effectifs</option>
+                            <option value="name">Ordre alphabétique (A-Z)</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Groups Grid -->
+                <div id="admin-groups-container" class="grid grid-cols-1 md:grid-cols-2 gap-5">
+                    <!-- Loading Skeleton -->
+                    <div class="col-span-full text-center py-12 glass-card rounded-3xl">
+                        <i class="fa-solid fa-spinner fa-spin text-3xl text-rose-400 mb-3"></i>
+                        <p class="text-gray-500 font-semibold">Chargement des groupes...</p>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Footer -->
+    <footer class="text-center py-6 text-xs text-gray-400">
+        <p>TeamSpace • Plateforme collaborative de gestion des groupes étudiants ✨</p>
+    </footer>
+
+    <!-- Firebase & Application Logic -->
+    <script type="module">
+        import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+        import { getAuth, signInAnonymously, signInWithCustomToken, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+        import { getFirestore, collection, doc, addDoc, deleteDoc, getDoc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+        // --- Firebase Configuration & Initialization ---
+        const appId = typeof __app_id !== 'undefined' ? __app_id : 'default-group-platform';
+        const firebaseConfig = typeof __firebase_config !== 'undefined' ? JSON.parse(__firebase_config) : null;
+
+        let app, auth, db;
+        let currentUser = null;
+        let allGroupsData = [];
+        let isAdminAuthenticated = false;
+        let currentAdminPin = '2026';
+        let lastSubmittedGroup = null;
+        let unsubscribeGroups = null;
+
+        // Initialize Firebase if config exists
+        if (firebaseConfig) {
+            app = initializeApp(firebaseConfig);
+            auth = getAuth(app);
+            db = getFirestore(app);
+        }
+
+        // --- Authentication Setup (RULE 3) ---
+        async function initAuth() {
+            if (!auth) return;
+            try {
+                if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+                    await signInWithCustomToken(auth, __initial_auth_token);
+                } else {
+                    await signInAnonymously(auth);
+                }
+            } catch (error) {
+                console.error("Auth error:", error);
+                showToast("Erreur de connexion au serveur, veuillez actualiser la page.", "error");
+            }
+        }
+
+        if (auth) {
+            onAuthStateChanged(auth, async (user) => {
+                currentUser = user;
+                if (user) {
+                    await loadAdminPinFromCloud();
+                    startRealtimeGroupsListener();
+                }
+            });
+            initAuth();
+        }
+
+        // --- Load Custom Admin PIN from Firestore ---
+        async function loadAdminPinFromCloud() {
+            if (!db || !currentUser) return;
+            try {
+                // Strict Path Rule 1: /artifacts/{appId}/public/data/{collectionName}/{docId}
+                const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'platform_settings', 'admin_config');
+                const snap = await getDoc(settingsRef);
+                if (snap.exists() && snap.data().pin) {
+                    currentAdminPin = snap.data().pin;
+                }
+            } catch (err) {
+                console.warn("Using default PIN:", err);
+            }
+        }
+
+        // --- Real-time Listener for Groups (RULE 1 & 2) ---
+        function startRealtimeGroupsListener() {
+            if (!db || !currentUser) return;
+            if (unsubscribeGroups) unsubscribeGroups();
+
+            // Strict Path Rule 1: /artifacts/{appId}/public/data/student_groups
+            const groupsCol = collection(db, 'artifacts', appId, 'public', 'data', 'student_groups');
+
+            // Rule 2: Simple collection query without orderBy/where; sort in JS memory
+            unsubscribeGroups = onSnapshot(groupsCol, (snapshot) => {
+                const groups = [];
+                snapshot.forEach((docSnap) => {
+                    groups.push({
+                        id: docSnap.id,
+                        ...docSnap.data()
+                    });
+                });
+                allGroupsData = groups;
+                updateAdminStats();
+                renderPublicGroups();
+                if (isAdminAuthenticated) {
+                    renderAdminGroups();
+                }
+            }, (error) => {
+                console.error("Firestore snapshot error:", error);
+                showToast("Impossible de récupérer les données depuis le serveur.", "error");
+            });
+        }
+
+        // --- Dynamic Member Fields Logic ---
+        const membersContainer = document.getElementById('members-container');
+        const addMemberBtn = document.getElementById('add-member-btn');
+        const memberCountBadge = document.getElementById('member-count-badge');
+        const MAX_MEMBERS = 12;
+
+        window.addMemberField = function(defaultValue = '') {
+            const currentInputs = membersContainer.querySelectorAll('.member-row');
+            if (currentInputs.length >= MAX_MEMBERS) {
+                showToast(`La limite maximale est de ${MAX_MEMBERS} membres par groupe.`, "warning");
+                return;
+            }
+
+            const index = currentInputs.length + 1;
+            const row = document.createElement('div');
+            row.className = 'member-row flex items-center gap-2 animate-pop';
+            row.innerHTML = `
+                <div class="w-8 h-8 rounded-xl bg-rose-200/70 text-rose-700 font-extrabold text-xs flex items-center justify-center shrink-0 member-index">
+                    ${index}
+                </div>
+                <input type="text" name="member[]" required placeholder="Nom complet du membre n°${index}..." value="${defaultValue}"
+                    class="flex-1 px-3.5 py-2.5 rounded-xl bg-white border border-rose-200 focus:border-rose-400 focus:ring-2 focus:ring-rose-100 outline-none text-sm text-gray-800 placeholder-gray-400">
+                <button type="button" onclick="removeMemberField(this)" title="Supprimer ce membre"
+                    class="w-9 h-9 rounded-xl bg-white hover:bg-rose-100 text-gray-400 hover:text-rose-500 border border-rose-100 flex items-center justify-center transition shrink-0">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            `;
+            membersContainer.appendChild(row);
+            updateMemberIndices();
+        };
+
+        window.removeMemberField = function(btn) {
+            const rows = membersContainer.querySelectorAll('.member-row');
+            if (rows.length <= 1) {
+                showToast("Il doit y avoir au moins 1 membre dans le groupe !", "warning");
+                return;
+            }
+            btn.closest('.member-row').remove();
+            updateMemberIndices();
+        };
+
+        function updateMemberIndices() {
+            const rows = membersContainer.querySelectorAll('.member-row');
+            rows.forEach((row, idx) => {
+                const num = idx + 1;
+                row.querySelector('.member-index').textContent = num;
+                row.querySelector('input').placeholder = `Nom complet du membre n°${num}...`;
+            });
+            memberCountBadge.textContent = rows.length;
+            addMemberBtn.style.display = rows.length >= MAX_MEMBERS ? 'none' : 'flex';
+        }
+
+        // Initialize with 2 member inputs by default
+        addMemberField();
+        addMemberField();
+
+        // --- Submit Group Form ---
+        const groupForm = document.getElementById('group-form');
+        const submitBtn = document.getElementById('submit-btn');
+
+        groupForm.addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            if (!currentUser || !db) {
+                showToast("Connexion au serveur en cours, veuillez réessayer dans un instant...", "warning");
+                return;
+            }
+
+            const groupName = document.getElementById('group-name').value.trim();
+            const leaderName = document.getElementById('leader-name').value.trim();
+            const groupNote = document.getElementById('group-note').value.trim();
+            const memberInputs = Array.from(membersContainer.querySelectorAll('input[name="member[]"]'));
+            const members = memberInputs.map(inp => inp.value.trim()).filter(val => val !== '');
+
+            if (!groupName || !leaderName || members.length === 0) {
+                showToast("Veuillez remplir tous les champs obligatoires !", "error");
+                return;
+            }
+
+            // Loading state
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = `<i class="fa-solid fa-spinner fa-spin"></i> <span>Enregistrement en cours...</span>`;
+
+            const newGroupPayload = {
+                groupName,
+                leaderName,
+                note: groupNote,
+                members,
+                totalCount: members.length + 1, // Leader + members
+                createdAt: Date.now(),
+                createdByUid: currentUser.uid
+            };
+
+            try {
+                const groupsCol = collection(db, 'artifacts', appId, 'public', 'data', 'student_groups');
+                await addDoc(groupsCol, newGroupPayload);
+
+                lastSubmittedGroup = newGroupPayload;
+                displayReceipt(newGroupPayload);
+                showToast("Félicitations ! Votre groupe a été enregistré avec succès.", "success");
+            } catch (error) {
+                console.error("Error saving group:", error);
+                showToast("Une erreur est survenue lors de l'enregistrement. Réessayez.", "error");
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = `<i class="fa-solid fa-paper-plane"></i> <span>Enregistrer le groupe</span>`;
+            }
+        });
+
+        // --- Display Confirmation Receipt ---
+        function displayReceipt(group) {
+            document.getElementById('form-card').classList.add('hidden');
+            const receiptCard = document.getElementById('receipt-card');
+            receiptCard.classList.remove('hidden');
+
+            document.getElementById('receipt-group-name').textContent = group.groupName;
+            document.getElementById('receipt-badge').textContent = `${group.totalCount} membres au total`;
+            document.getElementById('receipt-leader').querySelector('span').textContent = group.leaderName;
+
+            const noteWrapper = document.getElementById('receipt-note-wrapper');
+            if (group.note) {
+                noteWrapper.classList.remove('hidden');
+                document.getElementById('receipt-note').textContent = group.note;
+            } else {
+                noteWrapper.classList.add('hidden');
+            }
+
+            const list = document.getElementById('receipt-members-list');
+            list.innerHTML = group.members.map((m, i) => `
+                <li class="flex items-center gap-2 text-sm text-gray-700 bg-rose-50/70 px-3 py-1.5 rounded-xl">
+                    <span class="w-5 h-5 rounded-full bg-rose-200 text-rose-700 text-xs font-bold flex items-center justify-center">${i + 1}</span>
+                    <span class="font-medium">${escapeHTML(m)}</span>
+                </li>
+            `).join('');
+        }
+
+        window.resetForNewGroup = function() {
+            groupForm.reset();
+            membersContainer.innerHTML = '';
+            addMemberField();
+            addMemberField();
+            document.getElementById('receipt-card').classList.add('hidden');
+            document.getElementById('form-card').classList.remove('hidden');
+        };
+
+        window.copyReceiptText = function() {
+            if (!lastSubmittedGroup) return;
+            const g = lastSubmittedGroup;
+            const text = `✨ Groupe : ${g.groupName}\n👑 Responsable : ${g.leaderName}\n${g.note ? `📌 Classe / Note : ${g.note}\n` : ''}👥 Membres :\n` +
+                         g.members.map((m, i) => `${i + 1}. ${m}`).join('\n');
+            copyToClipboard(text, "Récapitulatif copié dans le presse-papiers !");
+        };
+
+        // --- Navigation Tabs ---
+        window.switchTab = function(tab) {
+            const studentSec = document.getElementById('student-section');
+            const publicListSec = document.getElementById('public-list-section');
+            const adminSec = document.getElementById('admin-section');
+            
+            const navStudent = document.getElementById('nav-student');
+            const navPublic = document.getElementById('nav-public-list');
+            const navAdmin = document.getElementById('nav-admin');
+
+            const activeClass = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 bg-white text-rose-600 shadow-sm whitespace-nowrap";
+            const inactiveClass = "px-3.5 py-2 rounded-xl text-xs sm:text-sm font-bold transition-all flex items-center gap-2 text-gray-600 hover:text-rose-600 whitespace-nowrap";
+
+            studentSec.classList.add('hidden');
+            publicListSec.classList.add('hidden');
+            adminSec.classList.add('hidden');
+
+            navStudent.className = inactiveClass;
+            navPublic.className = inactiveClass;
+            navAdmin.className = inactiveClass;
+
+            if (tab === 'student') {
+                studentSec.classList.remove('hidden');
+                navStudent.className = activeClass;
+            } else if (tab === 'public-list') {
+                publicListSec.classList.remove('hidden');
+                navPublic.className = activeClass;
+                renderPublicGroups();
+            } else {
+                adminSec.classList.remove('hidden');
+                navAdmin.className = activeClass;
+                if (isAdminAuthenticated) {
+                    renderAdminGroups();
+                }
+            }
+        };
+
+        // --- Public Groups Read-Only Render ---
+        window.renderPublicGroups = function() {
+            const container = document.getElementById('public-groups-container');
+            const badge = document.getElementById('public-total-badge');
+            const queryText = (document.getElementById('public-search-input')?.value || '').trim().toLowerCase();
+
+            badge.textContent = `${allGroupsData.length} ${allGroupsData.length > 1 ? 'groupes' : 'groupe'}`;
+
+            let filtered = allGroupsData.filter(g => {
+                if (!queryText) return true;
+                const inName = (g.groupName || '').toLowerCase().includes(queryText);
+                const inLeader = (g.leaderName || '').toLowerCase().includes(queryText);
+                const inNote = (g.note || '').toLowerCase().includes(queryText);
+                const inMembers = (g.members || []).some(m => m.toLowerCase().includes(queryText));
+                return inName || inLeader || inNote || inMembers;
+            });
+
+            filtered.sort((a, b) => (b.createdAt || 0) - (a.createdAt || 0));
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-14 glass-card rounded-3xl">
+                        <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                            <i class="fa-regular fa-folder-open"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-700">Aucun groupe trouvé</h3>
+                        <p class="text-sm text-gray-500 mt-1">${queryText ? 'Essayez avec un autre mot-clé.' : 'Soyez les premiers à inscrire votre groupe !'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map((group, index) => {
+                const membersHtml = (group.members || []).map((m, idx) => `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 border border-rose-100 text-xs font-semibold text-gray-700">
+                        <span class="text-rose-400 font-bold">${idx + 1}.</span>
+                        ${escapeHTML(m)}
+                    </span>
+                `).join('');
+
+                return `
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between border border-rose-200/60 animate-pop">
+                        <div>
+                            <div class="flex items-start justify-between gap-3 border-b border-rose-100 pb-3 mb-3">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-rose-100 text-rose-600 text-xs font-extrabold">
+                                            #${index + 1}
+                                        </span>
+                                        <h3 class="text-lg font-extrabold text-gray-800">${escapeHTML(group.groupName)}</h3>
+                                    </div>
+                                    <div class="mt-1.5 text-xs font-bold text-rose-600 flex items-center gap-1.5">
+                                        <i class="fa-solid fa-crown text-amber-400"></i>
+                                        <span>Responsable : ${escapeHTML(group.leaderName)}</span>
+                                    </div>
+                                </div>
+                                <span class="px-2.5 py-1 rounded-full bg-purple-100 text-purple-700 text-xs font-bold shrink-0">
+                                    ${group.totalCount || (group.members.length + 1)} pers.
+                                </span>
+                            </div>
+
+                            ${group.note ? `
+                                <div class="mb-3 px-3 py-1.5 rounded-xl bg-purple-50/80 text-purple-700 text-xs font-semibold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bookmark"></i>
+                                    <span>${escapeHTML(group.note)}</span>
+                                </div>
+                            ` : ''}
+
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 mb-2">Membres :</p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${membersHtml}
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        // --- Admin Authentication & Settings ---
+        document.getElementById('admin-login-form').addEventListener('submit', (e) => {
+            e.preventDefault();
+            const enteredPin = document.getElementById('admin-pin-input').value.trim();
+            if (enteredPin === currentAdminPin) {
+                isAdminAuthenticated = true;
+                document.getElementById('admin-login-box').classList.add('hidden');
+                document.getElementById('admin-dashboard').classList.remove('hidden');
+                document.getElementById('admin-pin-input').value = '';
+                renderAdminGroups();
+                showToast("Bienvenue dans l'espace administrateur ✨", "success");
+            } else {
+                showToast("Code PIN incorrect ! Veuillez réessayer.", "error");
+                document.getElementById('admin-pin-input').value = '';
+            }
+        });
+
+        window.logoutAdmin = function() {
+            isAdminAuthenticated = false;
+            document.getElementById('admin-dashboard').classList.add('hidden');
+            document.getElementById('admin-login-box').classList.remove('hidden');
+            showToast("Déconnexion de l'espace administrateur réussie.", "info");
+        };
+
+        window.togglePinSettings = function() {
+            const box = document.getElementById('pin-settings-box');
+            box.classList.toggle('hidden');
+        };
+
+        document.getElementById('change-pin-form').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const newPin = document.getElementById('new-pin-input').value.trim();
+            if (newPin.length < 4) {
+                showToast("Le code PIN doit contenir au moins 4 caractères.", "warning");
+                return;
+            }
+            if (!db || !currentUser) return;
+
+            try {
+                const settingsRef = doc(db, 'artifacts', appId, 'public', 'data', 'platform_settings', 'admin_config');
+                await setDoc(settingsRef, { pin: newPin, updatedAt: Date.now() });
+                currentAdminPin = newPin;
+                document.getElementById('new-pin-input').value = '';
+                document.getElementById('pin-settings-box').classList.add('hidden');
+                showToast("Code PIN mis à jour avec succès !", "success");
+            } catch (error) {
+                console.error("Failed to update PIN:", error);
+                showToast("Erreur lors de la sauvegarde du nouveau code PIN.", "error");
+            }
+        });
+
+        // --- Admin Stats & Rendering ---
+        function updateAdminStats() {
+            const totalGroups = allGroupsData.length;
+            const totalMembers = allGroupsData.reduce((sum, g) => sum + (g.totalCount || (g.members ? g.members.length + 1 : 1)), 0);
+            const avgMembers = totalGroups > 0 ? (totalMembers / totalGroups).toFixed(1) : '0';
+
+            document.getElementById('stat-total-groups').textContent = totalGroups;
+            document.getElementById('stat-total-members').textContent = totalMembers;
+            document.getElementById('stat-avg-members').textContent = avgMembers;
+        }
+
+        window.renderAdminGroups = function() {
+            const container = document.getElementById('admin-groups-container');
+            const queryText = document.getElementById('search-input').value.trim().toLowerCase();
+            const sortBy = document.getElementById('sort-select').value;
+
+            // Filter in memory
+            let filtered = allGroupsData.filter(g => {
+                if (!queryText) return true;
+                const inName = (g.groupName || '').toLowerCase().includes(queryText);
+                const inLeader = (g.leaderName || '').toLowerCase().includes(queryText);
+                const inNote = (g.note || '').toLowerCase().includes(queryText);
+                const inMembers = (g.members || []).some(m => m.toLowerCase().includes(queryText));
+                return inName || inLeader || inNote || inMembers;
+            });
+
+            // Sort in memory
+            filtered.sort((a, b) => {
+                if (sortBy === 'newest') return (b.createdAt || 0) - (a.createdAt || 0);
+                if (sortBy === 'oldest') return (a.createdAt || 0) - (b.createdAt || 0);
+                if (sortBy === 'largest') return (b.totalCount || 0) - (a.totalCount || 0);
+                if (sortBy === 'name') return (a.groupName || '').localeCompare(b.groupName || '', 'fr');
+                return 0;
+            });
+
+            if (filtered.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-14 glass-card rounded-3xl">
+                        <div class="w-16 h-16 rounded-full bg-rose-100 text-rose-400 flex items-center justify-center mx-auto mb-3 text-2xl">
+                            <i class="fa-regular fa-folder-open"></i>
+                        </div>
+                        <h3 class="text-lg font-bold text-gray-700">Aucun groupe enregistré</h3>
+                        <p class="text-sm text-gray-500 mt-1">${queryText ? 'Aucun résultat ne correspond à votre recherche.' : 'Les groupes inscrits apparaîtront ici en temps réel.'}</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = filtered.map((group, index) => {
+                const dateStr = group.createdAt ? new Date(group.createdAt).toLocaleDateString('fr-FR', {
+                    month: 'short', day: 'numeric', hour: '2-digit', minute: '2-digit'
+                }) : '';
+
+                const membersHtml = (group.members || []).map((m, idx) => `
+                    <span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-xl bg-rose-50 border border-rose-100 text-xs font-semibold text-gray-700">
+                        <span class="text-rose-400 font-bold">${idx + 1}.</span>
+                        ${escapeHTML(m)}
+                    </span>
+                `).join('');
+
+                return `
+                    <div class="glass-card rounded-3xl p-5 flex flex-col justify-between hover:shadow-lg transition-all border border-rose-200/60 animate-pop">
+                        <div>
+                            <!-- Card Header -->
+                            <div class="flex items-start justify-between gap-3 border-b border-rose-100 pb-3.5 mb-3.5">
+                                <div>
+                                    <div class="flex items-center gap-2">
+                                        <span class="px-2.5 py-0.5 rounded-lg bg-gradient-to-r from-rose-500 to-purple-500 text-white text-xs font-extrabold">
+                                            #${index + 1}
+                                        </span>
+                                        <h3 class="text-lg font-extrabold text-gray-800">${escapeHTML(group.groupName)}</h3>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-3 mt-1.5 text-xs text-gray-500">
+                                        <span class="flex items-center gap-1 font-bold text-rose-600">
+                                            <i class="fa-solid fa-crown text-amber-400"></i>
+                                            ${escapeHTML(group.leaderName)}
+                                        </span>
+                                        ${dateStr ? `<span><i class="fa-regular fa-clock mr-1"></i>${dateStr}</span>` : ''}
+                                    </div>
+                                </div>
+
+                                <button onclick="confirmDeleteGroup('${group.id}', '${escapeAttr(group.groupName)}')"
+                                    class="w-9 h-9 rounded-xl bg-rose-50 hover:bg-rose-500 text-rose-500 hover:text-white flex items-center justify-center transition shrink-0"
+                                    title="Supprimer ce groupe">
+                                    <i class="fa-solid fa-trash-can text-sm"></i>
+                                </button>
+                            </div>
+
+                            <!-- Optional Note -->
+                            ${group.note ? `
+                                <div class="mb-3 px-3 py-1.5 rounded-xl bg-purple-50/80 text-purple-700 text-xs font-semibold flex items-center gap-1.5">
+                                    <i class="fa-solid fa-bookmark"></i>
+                                    <span>${escapeHTML(group.note)}</span>
+                                </div>
+                            ` : ''}
+
+                            <!-- Members Chips -->
+                            <div>
+                                <p class="text-xs font-bold text-gray-400 mb-2">
+                                    Membres (${(group.members || []).length} + responsable) :
+                                </p>
+                                <div class="flex flex-wrap gap-1.5">
+                                    ${membersHtml}
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Card Footer -->
+                        <div class="mt-4 pt-3 border-t border-rose-50 flex items-center justify-between text-xs">
+                            <span class="font-bold text-gray-500">Total : <strong class="text-rose-600">${group.totalCount || (group.members.length + 1)}</strong> étudiants</span>
+                            <button onclick="copySingleGroup('${group.id}')" class="text-purple-600 hover:text-purple-800 font-bold flex items-center gap-1">
+                                <i class="fa-regular fa-copy"></i>
+                                <span>Copier</span>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        };
+
+        // --- Delete Group with Custom Modal ---
+        let pendingDeleteId = null;
+        const confirmModal = document.getElementById('confirm-modal');
+
+        window.confirmDeleteGroup = function(groupId, groupName) {
+            pendingDeleteId = groupId;
+            document.getElementById('confirm-message').textContent = `Êtes-vous sûr de vouloir supprimer le groupe "${groupName}" ?`;
+            confirmModal.classList.remove('hidden');
+            confirmModal.classList.add('flex');
+        };
+
+        document.getElementById('confirm-cancel-btn').onclick = () => {
+            pendingDeleteId = null;
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+        };
+
+        document.getElementById('confirm-ok-btn').onclick = async () => {
+            if (!pendingDeleteId || !db || !currentUser) return;
+            const idToDelete = pendingDeleteId;
+            confirmModal.classList.add('hidden');
+            confirmModal.classList.remove('flex');
+
+            try {
+                const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'student_groups', idToDelete);
+                await deleteDoc(docRef);
+                showToast("Le groupe a été supprimé avec succès.", "success");
+            } catch (error) {
+                console.error("Delete error:", error);
+                showToast("Erreur lors de la suppression du groupe.", "error");
+            }
+            pendingDeleteId = null;
+        };
+
+        // --- Export & Copy Functions ---
+        window.copySingleGroup = function(groupId) {
+            const g = allGroupsData.find(item => item.id === groupId);
+            if (!g) return;
+            const text = `Groupe : ${g.groupName}\nResponsable : ${g.leaderName}\n${g.note ? `Note : ${g.note}\n` : ''}Membres : ${(g.members || []).join(', ')}`;
+            copyToClipboard(text, `Groupe "${g.groupName}" copié !`);
+        };
+
+        window.copyAllGroupsText = function() {
+            if (allGroupsData.length === 0) {
+                showToast("Aucun groupe à copier !", "warning");
+                return;
+            }
+            const formatted = allGroupsData.map((g, i) => {
+                return `${i + 1}. Groupe [${g.groupName}] - Responsable : ${g.leaderName}${g.note ? ` (${g.note})` : ''}\n   Membres : ${(g.members || []).join(' | ')}`;
+            }).join('\n\n');
+
+            copyToClipboard(formatted, "La liste complète des groupes a été copiée !");
+        };
+
+        window.exportToCSV = function() {
+            if (allGroupsData.length === 0) {
+                showToast("Aucune donnée à exporter !", "warning");
+                return;
+            }
+
+            // BOM for proper French accents UTF-8 support in Excel
+            let csvContent = "\uFEFF";
+            csvContent += "N° Groupe;Nom du groupe;Responsable;Classe / Remarque;Effectif total;Liste des membres\n";
+
+            allGroupsData.forEach((g, idx) => {
+                const row = [
+                    idx + 1,
+                    `"${(g.groupName || '').replace(/"/g, '""')}"`,
+                    `"${(g.leaderName || '').replace(/"/g, '""')}"`,
+                    `"${(g.note || '').replace(/"/g, '""')}"`,
+                    g.totalCount || ((g.members || []).length + 1),
+                    `"${(g.members || []).join(' - ').replace(/"/g, '""')}"`
+                ];
+                csvContent += row.join(";") + "\n";
+            });
+
+            const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+            const url = URL.createObjectURL(blob);
+            const link = document.createElement("a");
+            link.setAttribute("href", url);
+            link.setAttribute("download", `liste_groupes_${new Date().toISOString().slice(0, 10)}.csv`);
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+            URL.revokeObjectURL(url);
+
+            showToast("Fichier Excel (CSV) téléchargé avec succès !", "success");
+        };
+
+        // --- Helper Utilities ---
+        function copyToClipboard(text, successMsg) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try {
+                document.execCommand('copy');
+                showToast(successMsg, "success");
+            } catch (err) {
+                showToast("Impossible de copier automatiquement.", "error");
+            }
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(message, type = "info") {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            
+            const styles = {
+                success: 'bg-emerald-600 text-white',
+                error: 'bg-rose-600 text-white',
+                warning: 'bg-amber-500 text-white',
+                info: 'bg-gray-800 text-white'
+            };
+
+            const icons = {
+                success: 'fa-circle-check',
+                error: 'fa-circle-exclamation',
+                warning: 'fa-triangle-exclamation',
+                info: 'fa-circle-info'
+            };
+
+            toast.className = `${styles[type] || styles.info} px-4 py-3 rounded-2xl shadow-xl flex items-center gap-2.5 text-sm font-bold animate-pop pointer-events-auto`;
+            toast.innerHTML = `<i class="fa-solid ${icons[type]}"></i><span>${message}</span>`;
+            
+            container.appendChild(toast);
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transform = 'translateY(-10px)';
+                toast.style.transition = 'all 0.3s ease';
+                setTimeout(() => toast.remove(), 300);
+            }, 3200);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return str.replace(/[&<>'"]/g, tag => ({
+                '&': '&amp;',
+                '<': '&lt;',
+                '>': '&gt;',
+                "'": '&#39;',
+                '"': '&quot;'
+            }[tag]));
+        }
+
+        function escapeAttr(str) {
+            if (!str) return '';
+            return str.replace(/'/g, "\\'").replace(/"/g, '&quot;');
+        }
+    </script>
+</body>
+</html>
